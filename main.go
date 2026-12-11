@@ -12,7 +12,17 @@ func main() {
 	server := lib.NewServer()
 
 	server.Get("/", func(req lib.Req) (int, []byte) {
-		content, err := os.ReadFile("./index.html")
+		content, err := os.ReadFile("./frontend/index.html")
+		if err != nil {
+			log.Println("Error reading file:", err)
+			return 500, nil
+		}
+		return 200, content
+	})
+
+	server.Get("/fetch", func(req lib.Req) (int, []byte) {
+
+		content, err := os.ReadFile("./frontend/fetch.html")
 		if err != nil {
 			log.Println("Error reading file:", err)
 			return 500, nil
@@ -22,6 +32,10 @@ func main() {
 
 	server.Get("/hello", func(req lib.Req) (int, []byte) {
 		return 200, []byte("Hello World!")
+	})
+
+	server.Post("/post", func(req lib.Req) (int, []byte) {
+		return 200, req.Body
 	})
 
 	log.Println("Server started on :2000")

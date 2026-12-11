@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fetch</title>
+</head>
+<body>
+
+    <select id="reqType">
+        <option value="get">Get</option>
+        <option value="post">Post</option>
+    </select>
+    <input id="input" type="text">
+    <button id="btn">Send</button>
+    <textarea id="body"></textarea>
+
+    <script>
+        document.getElementById('btn').addEventListener('click', () => {
+            const input = document.getElementById('input').value;
+            const method = document.getElementById('reqType').value;
+            const options = { method };
+            if (method === 'post') {
+                options.body = document.getElementById('body').value;
+            }
+
+            fetch(input, options)
+                .then(response => response.text())
+                .then(data => console.log(data))
+                .catch(error => console.error('Error:', error));
+        });
+    </script>
+</body>
+</html>

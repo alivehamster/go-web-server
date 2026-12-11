@@ -1,15 +1,12 @@
 package lib
 
 type Req struct {
-	method string
-	path   string
-}
-
-type reqtype struct {
-	method  string
-	handler func(Req) (int, []byte)
+	Method  string
+	Path    string
+	Headers map[string][]string
+	Body    []byte
 }
 
 type Server struct {
-	getHandlers map[string]reqtype
+	getHandlers map[string]map[string]func(Req) (int, []byte)
 }

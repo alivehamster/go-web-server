@@ -33,8 +33,13 @@ func parseReq(conn net.Conn) Req {
 
 	reader := bufio.NewReader(conn)
 
-	request := Req{}
+	request := Req{
+		Headers: make(map[string][]string),
+	}
 
+	status := "Type"
+
+outer:
 	for {
 		message, err := reader.ReadString('\n')
 		if err != nil {
@@ -49,30 +54,56 @@ func parseReq(conn net.Conn) Req {
 		log.Printf("%q", message)
 
 		if strings.TrimSpace(message) == "" {
-			break
+			status = "Body"
 		}
 
-		if request.method != "" && request.path != "" {
-			continue
-		}
+		switch status {
+		case "Type":
+			buffer := strings.Fields(message)
 
-		buffer := strings.Fields(message)
+			if len(buffer) < 2 {
+				log.Println("Invalid request")
+				continue
+			}
 
-		if len(buffer) < 2 {
-			log.Println("Invalid request")
-			continue
-		}
-
-		switch buffer[0] {
-		case "GET":
-			request.method = buffer[0]
-			request.path = buffer[1]
-		case "POST":
-			request.method = buffer[0]
-			request.path = buffer[1]
-		default:
-			log.Println("Invalid request")
+			switch buffer[0] {
+			case "GET":
+				request.Method = buffer[0]
+				request.Path = buffer[1]
+			case "POST":
+				request.Method = buffer[0]
+				request.Path = buffer[1]
+			default:
+				log.Println("Invalid request")
+			}
+			status = "Headers"
+		case "Headers":
+			parts := strings.SplitN(message, ":", 2)
+			if len(parts) != 2 {
+				log.Println("Invalid header")
+				continue
+			}
+			key := strings.ToLower(strings.TrimSpace(parts[0]))
+			value := strings.TrimSpace(parts[1])
+			request.Headers[key] = append(request.Headers[key], value)
+		case "Body":
+			if length, ok := request.Headers["content-length"]; ok && len(length) > 0 {
+				contentLength := 0
+				fmt.Sscanf(length[0], "%d", &contentLength)
+				request.Body = ReadBody(reader, contentLength)
+			}
+			break outer
 		}
 	}
 	return request
+}
+
+func ReadBody(reader io.Reader, contentLength int) []byte {
+	body := make([]byte, contentLength)
+	_, err := io.ReadFull(reader, body)
+	if err != nil {
+		log.Println("Error reading body:", err)
+		return nil
+	}
+	return body
 }
