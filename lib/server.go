@@ -47,6 +47,7 @@ func (s *Server) handleConnection(conn net.Conn) {
 			return
 		}
 
+		log.Println("Request:")
 		log.Println(request)
 
 		s.sendRes(conn, request)
@@ -84,6 +85,7 @@ func (s *Server) sendRes(conn net.Conn, request Req) {
 	code, content := handler(request)
 
 	response := request.GenResponse(content, code)
+	log.Println("Response:")
 	log.Printf("%q", string(response))
 	conn.Write(response)
 }

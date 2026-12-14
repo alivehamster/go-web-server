@@ -1,10 +1,12 @@
 package lib
 
 type Req struct {
-	Method  string
-	Path    string
-	Headers map[string][]string
-	Body    []byte
+	Method      string
+	originalUrl string
+	Path        string
+	QueryParams map[string][]string
+	Headers     map[string][]string
+	Body        []byte
 }
 
 type Server struct {

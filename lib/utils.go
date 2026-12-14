@@ -77,9 +77,13 @@ outer:
 
 			switch buffer[0] {
 			case "GET":
+				request.originalUrl = buffer[1]
+				request.QueryParams = buildQueryParams(buffer) // also removes queryparam from path
 				request.Method = buffer[0]
 				request.Path = buffer[1]
 			case "POST":
+				request.originalUrl = buffer[1]
+				request.QueryParams = buildQueryParams(buffer)
 				request.Method = buffer[0]
 				request.Path = buffer[1]
 			default:
@@ -115,4 +119,20 @@ func ReadBody(reader io.Reader, contentLength int) []byte {
 		return nil
 	}
 	return body
+}
+
+func buildQueryParams(buffer []string) map[string][]string {
+	queryParams := make(map[string][]string)
+	path, params, hasQuery := strings.Cut(buffer[1], "?")
+
+	if hasQuery {
+		buffer[1] = path
+		for _, param := range strings.Split(params, "&") {
+			kv := strings.SplitN(param, "=", 2)
+			if len(kv) == 2 {
+				queryParams[kv[0]] = append(queryParams[kv[0]], kv[1])
+			}
+		}
+	}
+	return queryParams
 }

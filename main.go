@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"os"
 
@@ -8,7 +9,6 @@ import (
 )
 
 func main() {
-
 	server := lib.NewServer()
 
 	server.Get("/", func(req lib.Req) (int, []byte) {
@@ -21,7 +21,6 @@ func main() {
 	})
 
 	server.Get("/fetch", func(req lib.Req) (int, []byte) {
-
 		content, err := os.ReadFile("./frontend/fetch.html")
 		if err != nil {
 			log.Println("Error reading file:", err)
@@ -32,6 +31,11 @@ func main() {
 
 	server.Get("/hello", func(req lib.Req) (int, []byte) {
 		return 200, []byte("Hello World!")
+	})
+
+	server.Get("/params", func(req lib.Req) (int, []byte) {
+		queryParams := req.QueryParams
+		return 200, []byte(fmt.Sprintf("%v", queryParams))
 	})
 
 	server.Post("/post", func(req lib.Req) (int, []byte) {
