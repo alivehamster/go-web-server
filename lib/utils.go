@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-func GenResponse(content []byte, code int) []byte {
+func (r *Req) GenResponse(content []byte, code int) []byte {
 	var status string
 
 	switch code {
@@ -22,14 +22,19 @@ func GenResponse(content []byte, code int) []byte {
 		status = fmt.Sprintf("%d", code)
 	}
 
+	connection := "keep-alive"
+	if len(r.Headers["connection"]) > 0 {
+		connection = r.Headers["connection"][0]
+	}
+
 	var response bytes.Buffer
-	fmt.Fprintf(&response, "HTTP/1.1 %s\r\nContent-Length: %d\r\nConnection: close\r\n\r\n", status, len(content))
+	fmt.Fprintf(&response, "HTTP/1.1 %s\r\nContent-Length: %d\r\nConnection: %s\r\n\r\n", status, len(content), connection)
 	response.Write(content)
 
 	return response.Bytes()
 }
 
-func parseReq(conn net.Conn) Req {
+func parseReq(conn net.Conn) (Req, error) {
 
 	reader := bufio.NewReader(conn)
 
@@ -46,9 +51,13 @@ outer:
 			if err == io.EOF {
 				fmt.Println("Client closed the connection")
 			} else {
-				fmt.Println("Read error:", err)
+				if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
+					fmt.Println("Read timeout:", err)
+				} else {
+					fmt.Println("Read error:", err)
+				}
 			}
-			return request
+			return request, err
 		}
 
 		log.Printf("%q", message)
@@ -95,7 +104,7 @@ outer:
 			break outer
 		}
 	}
-	return request
+	return request, nil
 }
 
 func ReadBody(reader io.Reader, contentLength int) []byte {
