@@ -3,12 +3,16 @@ package lib
 import (
 	"log"
 	"net"
+	"strings"
 	"time"
 )
 
 func NewServer() *Server {
 	return &Server{
-		getHandlers: make(map[string]map[string]func(Req) (int, []byte)),
+		routes: &routeNode{
+			children: make(map[string]*routeNode),
+			handlers: make(map[string]Handler),
+		},
 	}
 }
 
@@ -61,22 +65,42 @@ func (s *Server) handleConnection(conn net.Conn) {
 	}
 }
 
-func (s *Server) Get(path string, handler func(Req) (int, []byte)) {
-	if s.getHandlers[path] == nil {
-		s.getHandlers[path] = make(map[string]func(Req) (int, []byte))
+func (s *Server) buildPath(path, method string, handler Handler) {
+	parts := strings.Split(path, "/")
+
+	var currentRoute = s.routes
+	for _, part := range parts {
+		if currentRoute.children[part] == nil {
+			currentRoute.children[part] = &routeNode{
+				children: make(map[string]*routeNode),
+				handlers: make(map[string]Handler),
+			}
+		}
+		currentRoute = currentRoute.children[part]
 	}
-	s.getHandlers[path]["GET"] = handler
+	currentRoute.handlers[method] = handler
 }
 
-func (s *Server) Post(path string, handler func(Req) (int, []byte)) {
-	if s.getHandlers[path] == nil {
-		s.getHandlers[path] = make(map[string]func(Req) (int, []byte))
-	}
-	s.getHandlers[path]["POST"] = handler
+func (s *Server) Get(path string, handler Handler) {
+	s.buildPath(path, "GET", handler)
+}
+
+func (s *Server) Post(path string, handler Handler) {
+	s.buildPath(path, "POST", handler)
 }
 
 func (s *Server) sendRes(conn net.Conn, request Req) {
-	handler, ok := s.getHandlers[request.Path][request.Method]
+	parts := strings.Split(request.Path, "/")
+	currentRoute := s.routes
+	for _, part := range parts {
+		if currentRoute.children[part] == nil {
+			conn.Write(request.GenResponse([]byte("Not Found"), 404))
+			return
+		}
+		currentRoute = currentRoute.children[part]
+	}
+
+	handler, ok := currentRoute.handlers[request.Method]
 	if !ok || handler == nil {
 		conn.Write(request.GenResponse([]byte("Not Found"), 404))
 		return

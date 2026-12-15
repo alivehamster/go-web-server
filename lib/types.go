@@ -9,6 +9,13 @@ type Req struct {
 	Body        []byte
 }
 
+type Handler func(Req) (int, []byte)
+
+type routeNode struct {
+	children map[string]*routeNode
+	handlers map[string]Handler
+}
+
 type Server struct {
-	getHandlers map[string]map[string]func(Req) (int, []byte)
+	routes *routeNode
 }

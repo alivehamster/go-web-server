@@ -42,6 +42,18 @@ func main() {
 		return 200, req.Body
 	})
 
+	server.Get("/subdir", func(req lib.Req) (int, []byte) {
+		return 200, []byte("subdir")
+	})
+
+	server.Get("/subdir/idk", func(req lib.Req) (int, []byte) {
+		return 200, []byte("Get")
+	})
+
+	server.Post("/subdir/idk", func(req lib.Req) (int, []byte) {
+		return 200, []byte("Post")
+	})
+
 	log.Println("Server started on :2000")
 	log.Fatal(server.Start("2000"))
 }
