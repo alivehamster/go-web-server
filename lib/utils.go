@@ -100,10 +100,12 @@ outer:
 			value := strings.TrimSpace(parts[1])
 			request.Headers[key] = append(request.Headers[key], value)
 		case "Body":
-			if length, ok := request.Headers["content-length"]; ok && len(length) > 0 {
-				contentLength := 0
-				fmt.Sscanf(length[0], "%d", &contentLength)
-				request.Body = ReadBody(reader, contentLength)
+			if request.Method == "POST" {
+				if length, ok := request.Headers["content-length"]; ok && len(length) > 0 {
+					contentLength := 0
+					fmt.Sscanf(length[0], "%d", &contentLength)
+					request.Body = ReadBody(reader, contentLength)
+				}
 			}
 			break outer
 		}
