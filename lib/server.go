@@ -54,7 +54,18 @@ func (s *Server) handleConnection(conn net.Conn) {
 		log.Println("Request:")
 		log.Println(request)
 
-		s.sendRes(conn, request)
+		handler := s.getHandler(&request) // also parses path params
+		if handler == nil {
+			conn.Write(request.GenResponse([]byte("Not Found"), 404))
+			continue
+		}
+
+		code, content := handler(request)
+
+		response := request.GenResponse(content, code)
+		log.Println("Response:")
+		log.Printf("%q", string(response))
+		conn.Write(response)
 
 		log.Println("Request ", i)
 		i++
@@ -70,10 +81,16 @@ func (s *Server) buildPath(path, method string, handler Handler) {
 
 	var currentRoute = s.routes
 	for _, part := range parts {
+		paramKey := ""
+		if strings.HasPrefix(part, ":") {
+			paramKey = part[1:]
+			part = "*"
+		}
 		if currentRoute.children[part] == nil {
 			currentRoute.children[part] = &routeNode{
 				children: make(map[string]*routeNode),
 				handlers: make(map[string]Handler),
+				paramKey: paramKey,
 			}
 		}
 		currentRoute = currentRoute.children[part]
@@ -89,15 +106,24 @@ func (s *Server) Post(path string, handler Handler) {
 	s.buildPath(path, "POST", handler)
 }
 
-func (s *Server) sendRes(conn net.Conn, request Req) {
+func (s *Server) getHandler(request *Req) Handler {
+
+	type wildcardHandlerType struct {
+		handler   Handler
+		pathParam map[string]string
+	}
+
 	parts := strings.Split(request.Path, "/")
 	currentRoute := s.routes
-	var wildcardHandler Handler
+	var wildcardHandler wildcardHandlerType
 
 	for _, part := range parts {
 		if wildcard := currentRoute.children["*"]; wildcard != nil {
 			if handler := wildcard.handlers[request.Method]; handler != nil {
-				wildcardHandler = handler
+				wildcardHandler = wildcardHandlerType{handler, map[string]string{}}
+				if wildcard.paramKey != "" {
+					wildcardHandler.pathParam[wildcard.paramKey] = part
+				}
 			}
 		}
 
@@ -112,17 +138,9 @@ func (s *Server) sendRes(conn net.Conn, request Req) {
 		handler = currentRoute.handlers[request.Method]
 	}
 	if handler == nil {
-		handler = wildcardHandler
-	}
-	if handler == nil {
-		conn.Write(request.GenResponse([]byte("Not Found"), 404))
-		return
+		request.PathParams = wildcardHandler.pathParam
+		handler = wildcardHandler.handler
 	}
 
-	code, content := handler(request)
-
-	response := request.GenResponse(content, code)
-	log.Println("Response:")
-	log.Printf("%q", string(response))
-	conn.Write(response)
+	return handler
 }
