@@ -54,6 +54,19 @@ func main() {
 		return 200, []byte("Post")
 	})
 
+	server.Get("/test/*", func(req lib.Req) (int, []byte) {
+		return 200, []byte("/test/* wildcard")
+	})
+
+	// This one will currently fail
+	server.Get("/test/*/thing", func(req lib.Req) (int, []byte) {
+		return 200, []byte("/test/*/thing wildcard")
+	})
+
+	server.Get("*", func(req lib.Req) (int, []byte) {
+		return 200, []byte("* wildcard")
+	})
+
 	log.Println("Server started on :2000")
 	log.Fatal(server.Start("2000"))
 }

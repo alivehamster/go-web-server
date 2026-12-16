@@ -92,16 +92,29 @@ func (s *Server) Post(path string, handler Handler) {
 func (s *Server) sendRes(conn net.Conn, request Req) {
 	parts := strings.Split(request.Path, "/")
 	currentRoute := s.routes
+	var wildcardHandler Handler
+
 	for _, part := range parts {
-		if currentRoute.children[part] == nil {
-			conn.Write(request.GenResponse([]byte("Not Found"), 404))
-			return
+		if wildcard := currentRoute.children["*"]; wildcard != nil {
+			if handler := wildcard.handlers[request.Method]; handler != nil {
+				wildcardHandler = handler
+			}
 		}
+
 		currentRoute = currentRoute.children[part]
+		if currentRoute == nil {
+			break
+		}
 	}
 
-	handler, ok := currentRoute.handlers[request.Method]
-	if !ok || handler == nil {
+	var handler Handler
+	if currentRoute != nil {
+		handler = currentRoute.handlers[request.Method]
+	}
+	if handler == nil {
+		handler = wildcardHandler
+	}
+	if handler == nil {
 		conn.Write(request.GenResponse([]byte("Not Found"), 404))
 		return
 	}
