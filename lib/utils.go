@@ -10,16 +10,16 @@ import (
 	"strings"
 )
 
-func (r *Req) GenResponse(content []byte, code int) []byte {
+func (r *Req) GenResponse(res Res) []byte {
 	var status string
 
-	switch code {
+	switch res.Code {
 	case 200:
 		status = "200 OK"
 	case 404:
 		status = "404 Not Found"
 	default:
-		status = fmt.Sprintf("%d", code)
+		status = fmt.Sprintf("%d", res.Code)
 	}
 
 	connection := "keep-alive"
@@ -28,8 +28,14 @@ func (r *Req) GenResponse(content []byte, code int) []byte {
 	}
 
 	var response bytes.Buffer
-	fmt.Fprintf(&response, "HTTP/1.1 %s\r\nContent-Length: %d\r\nConnection: %s\r\n\r\n", status, len(content), connection)
-	response.Write(content)
+	fmt.Fprintf(&response, "HTTP/1.1 %s\r\nContent-Length: %d\r\nConnection: %s\r\n", status, len(res.Body), connection)
+	for key, values := range res.Headers {
+		for _, value := range values {
+			fmt.Fprintf(&response, "%s: %s\r\n", key, value)
+		}
+	}
+	fmt.Fprintf(&response, "\r\n")
+	response.Write(res.Body)
 
 	return response.Bytes()
 }

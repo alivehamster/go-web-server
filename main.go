@@ -13,70 +13,70 @@ import (
 func main() {
 	server := lib.NewServer()
 
-	server.Get("/fetch", func(req lib.Req) (int, []byte) {
+	server.Get("/fetch", func(req lib.Req) lib.Res {
 		content, err := os.ReadFile("./frontend/fetch.html")
 		if err != nil {
 			log.Println("Error reading file:", err)
-			return 500, nil
+			return lib.Res{Code: 500}
 		}
-		return 200, content
+		return lib.Res{Code: 200, Body: content, Headers: map[string][]string{"Content-Type": {"text/html"}}}
 	})
 
-	server.Get("/hello", func(req lib.Req) (int, []byte) {
-		return 200, []byte("Hello World!")
+	server.Get("/hello", func(req lib.Req) lib.Res {
+		return lib.Res{Code: 200, Body: []byte("Hello World!"), Headers: map[string][]string{"Content-Type": {"text/plain"}}}
 	})
 
-	server.Get("/params", func(req lib.Req) (int, []byte) {
+	server.Get("/params", func(req lib.Req) lib.Res {
 		queryParams := req.QueryParams
-		return 200, []byte(fmt.Sprintf("%v", queryParams))
+		return lib.Res{Code: 200, Body: []byte(fmt.Sprintf("%v", queryParams))}
 	})
 
-	server.Post("/post", func(req lib.Req) (int, []byte) {
-		return 200, req.Body
+	server.Post("/post", func(req lib.Req) lib.Res {
+		return lib.Res{Code: 200, Body: req.Body, Headers: map[string][]string{"Content-Type": {"text/plain"}}}
 	})
 
-	server.Get("/subdir", func(req lib.Req) (int, []byte) {
-		return 200, []byte("subdir")
+	server.Get("/subdir", func(req lib.Req) lib.Res {
+		return lib.Res{Code: 200, Body: []byte("subdir"), Headers: map[string][]string{"Content-Type": {"text/plain"}}}
 	})
 
-	server.Get("/subdir/idk", func(req lib.Req) (int, []byte) {
-		return 200, []byte("Get")
+	server.Get("/subdir/idk", func(req lib.Req) lib.Res {
+		return lib.Res{Code: 200, Body: []byte("Get"), Headers: map[string][]string{"Content-Type": {"text/plain"}}}
 	})
 
-	server.Post("/subdir/idk", func(req lib.Req) (int, []byte) {
-		return 200, []byte("Post")
+	server.Post("/subdir/idk", func(req lib.Req) lib.Res {
+		return lib.Res{Code: 200, Body: []byte("Post"), Headers: map[string][]string{"Content-Type": {"text/plain"}}}
 	})
 
-	server.Get("/test/*", func(req lib.Req) (int, []byte) {
-		return 200, []byte("/test/* wildcard")
+	server.Get("/test/*", func(req lib.Req) lib.Res {
+		return lib.Res{Code: 200, Body: []byte("/test/* wildcard"), Headers: map[string][]string{"Content-Type": {"text/plain"}}}
 	})
 
-	server.Get("/test/thing", func(req lib.Req) (int, []byte) {
-		return 200, []byte("/test/thing")
+	server.Get("/test/thing", func(req lib.Req) lib.Res {
+		return lib.Res{Code: 200, Body: []byte("/test/thing"), Headers: map[string][]string{"Content-Type": {"text/plain"}}}
 	})
 	// This one will currently fallback to /test/*
-	server.Get("/test/*/thing", func(req lib.Req) (int, []byte) {
-		return 200, []byte("/test/*/thing wildcard")
+	server.Get("/test/*/thing", func(req lib.Req) lib.Res {
+		return lib.Res{Code: 200, Body: []byte("/test/*/thing wildcard"), Headers: map[string][]string{"Content-Type": {"text/plain"}}}
 	})
 
-	server.Get("/param/:id", func(req lib.Req) (int, []byte) {
-		return 200, []byte("param wildcard " + req.PathParams["id"])
+	server.Get("/param/:id", func(req lib.Req) lib.Res {
+		return lib.Res{Code: 200, Body: []byte("param wildcard " + req.PathParams["id"]), Headers: map[string][]string{"Content-Type": {"text/plain"}}}
 	})
 
-	server.Get("*", func(req lib.Req) (int, []byte) {
+	server.Get("*", func(req lib.Req) lib.Res {
 		relativePath := strings.TrimPrefix(req.Path, "/")
 		if req.Path == "/" {
 			relativePath = "index.html"
 		}
 		if !filepath.IsLocal(relativePath) {
-			return 404, []byte("Not Found")
+			return lib.Res{Code: 404, Body: []byte("Not Found"), Headers: map[string][]string{"Content-Type": {"text/plain"}}}
 		}
 
 		content, err := os.ReadFile(filepath.Join("frontend", filepath.FromSlash(relativePath)))
 		if err != nil {
-			return 404, []byte("Not Found")
+			return lib.Res{Code: 404, Body: []byte("Not Found"), Headers: map[string][]string{"Content-Type": {"text/plain"}}}
 		}
-		return 200, content
+		return lib.Res{Code: 200, Body: content}
 	})
 
 	log.Println("Server started on :2000")

@@ -10,7 +10,13 @@ type Req struct {
 	PathParams  map[string]string
 }
 
-type Handler func(Req) (int, []byte)
+type Res struct {
+	Code    int
+	Headers map[string][]string
+	Body    []byte
+}
+
+type Handler func(Req) Res
 
 type routeNode struct {
 	children map[string]*routeNode

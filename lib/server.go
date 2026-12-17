@@ -56,13 +56,13 @@ func (s *Server) handleConnection(conn net.Conn) {
 
 		handler := s.getHandler(&request) // also parses path params
 		if handler == nil {
-			conn.Write(request.GenResponse([]byte("Not Found"), 404))
+			conn.Write(request.GenResponse(Res{Code: 404, Body: []byte("Not Found"), Headers: map[string][]string{"Content-Type": {"text/plain"}}}))
 			continue
 		}
 
-		code, content := handler(request)
+		res := handler(request)
 
-		response := request.GenResponse(content, code)
+		response := request.GenResponse(res)
 		log.Println("Response:")
 		log.Printf("%q", string(response))
 		conn.Write(response)
